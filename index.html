@@ -1,3 +1,150 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#15111e"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><title>NATI FIT</title><style> *{box-sizing:border-box}body{background:#15111e;color:#fff;font:17px system-ui;margin:auto;max-width:600px;padding:18px}h1,h2,strong{color:#bd98ff}section{background:#251e32;border-radius:18px;padding:18px;margin:14px 0}button,input,textarea,select{font:inherit;border:1px solid #665580;border-radius:10px;padding:12px;background:#342846;color:white;max-width:100%}button{cursor:pointer;margin:4px}nav{display:flex;flex-wrap:wrap}nav button{flex:1}input,textarea{width:100%;margin:6px 0}progress{width:100%;accent-color:#bd98ff}small{color:#c4b9d3}label{display:block;margin:10px 0}input[type=checkbox]{width:auto} </style><h1>NATI FIT 💜</h1><small>Tu fuerza. Tu evolución.</small><label>Fecha <input type=date id=date></label><nav id=nav></nav><main id=main></main><script>
-const $=id=>document.getElementById(id), key='natifit-v1';let data={};try{data=JSON.parse(localStorage.getItem(key)||'{}')}catch(e){};let tab='Inicio';const today=new Date();$('date').value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');const meals=['Desayuno','Media mañana','Almuerzo','Merienda','Cena'];function day(){return data[$('date').value]??={water:0,steps:0,weight:'',meals:{},training:{},notes:{}}}function save(){try{localStorage.setItem(key,JSON.stringify(data))}catch(e){alert('No se pudo guardar. Exportá una copia.')}}function set(k,v){day()[k]=v;save()}function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function water(n){set('water',Math.max(0,day().water+n));render()}function render(){let d=day(),w=Math.max(15,15+Math.floor((Date.parse($('date').value)-Date.parse('2026-11-30'))/604800000));$('nav').innerHTML=['Inicio','Rutina','Nutrición','Progreso'].map(t=>`<button onclick="tab='${t}';render()">${t}</button>`).join('');let h=`<small>Semana ${w} · RIR ${w<20?'0/1':'2/3'}</small>`;if(tab==='Inicio')h+=`<section><h2>Peso en ayunas</h2><input type=number min=0 step=.01 value="${esc(d.weight)}" onchange="set('weight',this.value)" placeholder="kg"><small>Guardado al cambiar el valor</small></section><section><h2>Agua: ${d.water} / 3000 ml</h2><progress max=3000 value=${d.water}></progress><button onclick="water(-250)">−250</button><button onclick="water(250)">+250 ml</button><button onclick="water(500)">+500 ml</button></section><section><h2>Pasos / 8000</h2><input type=number min=0 value="${esc(d.steps)}" onchange="set('steps',Math.max(0,+this.value))"></section>`;if(tab==='Rutina')h+=`<section><h2>Entrenamiento</h2><small>Rutina original pendiente de incorporar. Registrá ejercicio, series, kilos y repeticiones.</small>${[1,2,3,4,5].map(i=>`<label>Día ${i}<textarea rows=4 onchange="day().training[${i}]=this.value;save()" placeholder="Ejercicio · series · kg · repeticiones · RIR">${esc(d.training[i])}</textarea></label>`).join('')}</section>`;if(tab==='Nutrición')h+=`<section><h2>2323 kcal</h2>323 g carbohidratos · 116 g proteínas · 63 g grasas</section><section><h2>Comidas</h2><small>Menú exacto pendiente de incorporar.</small>${meals.map((m,i)=>`<label><input type=checkbox ${d.meals[i]?'checked':''} onchange="day().meals[${i}]=this.checked;save()"> ${m}<textarea placeholder="Alimentos y cantidades" onchange="day().notes[${i}]=this.value;save()">${esc(d.notes[i])}</textarea></label>`).join('')}</section>`;if(tab==='Progreso'){let rows=Object.entries(data).filter(([k,v])=>Number(v.weight)>0).sort(([a],[b])=>b.localeCompare(a));let recent=rows.filter(([k])=>k<=$('date').value&&Date.parse($('date').value)-Date.parse(k)<604800000);h+=`<section><h2>Promedio últimos 7 días</h2>${recent.length?(recent.reduce((s,[k,v])=>s+Number(v.weight),0)/recent.length).toFixed(2)+' kg':'Sin registros'}<h2>Historial</h2>${rows.map(([k,v])=>`<p>${esc(k)} — ${esc(v.weight)} kg</p>`).join('')}</section><section><button onclick="backup()">Exportar copia</button><label>Restaurar copia JSON<input type=file accept=".json" onchange="restore(this)"></label><small>Los datos se guardan en este navegador; exportá copias regularmente.</small></section>`}$('main').innerHTML=h}function backup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='natifit-copia.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}async function restore(el){try{let x=JSON.parse(await el.files[0].text());if(!x||Array.isArray(x)||typeof x!=='object'||!Object.entries(x).every(([k,v])=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&v&&typeof v==='object'&&v.training&&v.meals&&v.notes))throw Error();if(confirm('¿Reemplazar registros por esta copia?')){data=x;save();render()}}catch(e){alert('Copia no válida')}}$('date').onchange=render;render();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
-</script></html>
+
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<title>NATI FIT</title>
+<style>
+*{box-sizing:border-box}
+body{background:#15111e;color:white;font:17px system-ui;max-width:600px;margin:auto;padding:18px}
+h1,h2{color:#bd98ff}
+section{background:#251e32;border-radius:18px;padding:18px;margin:14px 0}
+button,input,textarea{font:inherit;background:#342846;color:white;border:1px solid #665580;border-radius:10px;padding:10px}
+button{margin:4px}
+input,textarea{width:100%;margin:6px 0}
+input[type=checkbox]{width:auto}
+progress{width:100%;accent-color:#bd98ff}
+small{color:#c4b9d3}
+.fields{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:center}
+.set{border-top:1px solid #665580;padding:10px 0}
+</style>
+<h1>NATI-FIT 2.0 💜</h1>
+<p>Tu fuerza. Tu evolución.</p>
+<small>Peso inicial: 59,15 kg</small>
+<input type="date" id="date">
+<nav id="nav"></nav>
+<main id="main"></main>
+<script>
+const $=id=>document.getElementById(id);
+const key='natifit-v1';
+let data={};
+try{data=JSON.parse(localStorage.getItem(key)||'{}')}catch(e){}
+let tab='Inicio',selected=0;
+const t=new Date();
+$('date').value=[t.getFullYear(),String(t.getMonth()+1).padStart(2,'0'),String(t.getDate()).padStart(2,'0')].join('-');
+const routine=[
+[
+["Puente de glúteo con barra",[114,114,114,114,114],[8,8,8,8,11],"Rest-pause 15 s en última serie"],
+["Estocadas estáticas",[50,50,50,50],[10,10,10,10]],
+["Sentadilla sumo con steps",[33,33,33,33],[18,18,18,18]],
+["Curl femoral acostado",[10,10,10,10],[13,13,13,12]],
+["Superserie roller + crunch",[0,0,0,0],["10 + 20","10 + 20","10 + 20","10 + 20"],"60 s"]
+],
+[
+["Elevación lateral + frontal alterna",[9,9,9,9],["12 + 12","12 + 12","12 + 12","12 + 12"],"Superserie"],
+["Jalón polea alta agarre ancho prono",[60,60,60,60],[12,12,10,10]],
+["Remo con barra de pie",[30,30,30,30],[10,10,10,10]],
+["Remo con TRX",[0,0,0,0],[12,12,12,12]],
+["Deltoides posterior TRX + curl Zottman",[13,13,13,13],["12 + 10","12 + 10","12 + 10","12 + 10"],"Superserie · TRX sin carga"]
+],
+[
+["Sentadilla con barra",[56,56,56,56],[10,10,10,10]],
+["Sentadilla sissy",[10,10],[12,12]],
+["Extensiones de cuádriceps",[20,20,20],[13,13,13]],
+["Puente con deslizamiento",[0,0,0,0],[15,15,15,15]],
+["Subidas al cajón",[20,20,20,20],[13,13,13,13]],
+["Sentadilla una pierna TRX",[0,0,0,0],[18,18,18,18]]
+],
+[
+["Elevación lateral sentado",[7,7,7,7],[10,10,10,10]],
+["Press militar con mancuernas",[9,9,9,9],[12,12,12,12]],
+["Vuelo posterior en banco",[7,7,7,7],[10,10,10,10]],
+["Press inclinado con mancuernas",[14,14,14,14],[12,12,12,12]],
+["Extensión tríceps polea",[30,30,30,30,20],[12,12,12,16,16],"Dropset última serie"],
+["Tríceps acostado",[9,9,9,9],[12,12,12,12],"Nombre por confirmar"]
+],
+[
+["Peso muerto rumano",[64,64,64,60],[10,10,9,10]],
+["Sentadilla búlgara",[15,15,15,15],[12,10,10,10]],
+["Glúteo medio acostado",[8,8,8,8],[18,18,18,18]],
+["Curl femoral acostado",[10,10,10,8],[13,13,13,16],"Dropset última serie"],
+["Patada en cuadrupedia",[5,5,5,5],[18,18,18,18]],
+["Elevación de piernas flexionadas en máquina",[8,8,8,8],[10,10,10,10]]
+]
+];
+const meals=[
+["Desayuno","300 ml leche o yogur light deslactosado. 3 galletas de arroz o 2 rebanadas de pan integral o 30 g avena. 30 g Casancrem light. 20 g mermelada dietética. Banana."],
+["Almuerzo","150 g pollo o pescado crudo. 50 g arroz crudo. Ensalada verde. 1 cucharada de aceite de oliva."],
+["Merienda","300 ml leche o yogur light deslactosado. 6 galletas de arroz. 30 g Casancrem light. 20 g mermelada dietética. Manzana. 20 g frutos secos."],
+["Cena","3 huevos. 40 g jamón cocido. 100 g pan integral. Ensalada verde. 1 cucharada de aceite de oliva."]
+];
+function day(){
+return data[$('date').value]??={water:0,steps:0,weight:'',training:{},meals:{},notes:{}}
+}
+function save(){
+try{localStorage.setItem(key,JSON.stringify(data))}
+catch(e){alert('No se pudo guardar')}
+}
+function set(k,v){day()[k]=v;save()}
+function water(n){set('water',Math.max(0,day().water+n));render()}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function record(k,f,v){
+let x=day().training[k]??={};
+x[f]=v;save()
+}
+function render(){
+let d=day();
+let w=Math.max(15,15+Math.floor((Date.parse($('date').value)-Date.parse('2026-11-30'))/604800000));
+$('nav').innerHTML=['Inicio','Rutina','Nutrición','Progreso'].map(x=>`<button onclick="tab='${x}';render()">${x}</button>`).join('');
+let h=`<p>Semana ${w} · RIR ${w<20?'0/1':'2/3'}</p>`;
+if(tab==='Inicio'){
+h+=`<section><h2>Peso en ayunas</h2><input type=number step=.01 min=0 placeholder="kg" value="${esc(d.weight)}" onchange="set('weight',this.value)"></section>
+<section><h2>Agua: ${d.water} / 3000 ml</h2><progress max=3000 value="${d.water}"></progress><button onclick="water(250)">+250 ml</button><button onclick="water(500)">+500 ml</button><button onclick="water(-250)">−250 ml</button></section>
+<section><h2>Pasos / 8000</h2><input type=number min=0 value="${esc(d.steps)}" onchange="set('steps',Math.max(0,+this.value))"></section>`
+}
+if(tab==='Rutina'){
+h+=routine.map((_,i)=>`<button onclick="selected=${i};render()">Día ${i+1}</button>`).join('');
+routine[selected].forEach(([name,kg,reps,note],i)=>{
+h+=`<section><h2>${name}</h2><small>${kg.length} series · ${note||''}</small>`;
+kg.forEach((v,j)=>{
+let k=selected+'-'+i+'-'+j,x=d.training[k]||{};
+h+=`<div class="set"><small>Serie ${j+1} · ${reps[j]} reps × ${v} kg</small><div class="fields">
+<input aria-label="Repeticiones" value="${esc(x.reps??reps[j])}" onchange="record('${k}','reps',this.value)">
+<input aria-label="Kilos" type=number step=.1 min=0 value="${esc(x.kg??v)}" onchange="record('${k}','kg',this.value)">
+<label><input type=checkbox ${x.done?'checked':''} onchange="record('${k}','done',this.checked)"> Hecho</label></div></div>`
+});
+h+='</section>'
+})
+}
+if(tab==='Nutrición'){
+h+='<section><h2>Alimentación diaria</h2><small>Calorías estimadas: 2287 kcal</small></section>';
+meals.forEach(([name,food])=>{
+h+=`<section><h2><label><input type=checkbox ${d.meals[name]?'checked':''} onchange="day().meals['${name}']=this.checked;save()"> ${name}</label></h2><p>${food}</p><textarea placeholder="Notas o cambios" onchange="day().notes['${name}']=this.value;save()">${esc(d.notes[name])}</textarea></section>`
+})
+}
+if(tab==='Progreso'){
+let rows=Object.entries(data).filter(([k,v])=>Number(v.weight)>0).sort(([a],[b])=>b.localeCompare(a));
+let recent=rows.filter(([k])=>k<=$('date').value&&Date.parse($('date').value)-Date.parse(k)<604800000);
+h+=`<section><h2>Promedio semanal</h2>${recent.length?(recent.reduce((s,[k,v])=>s+Number(v.weight),0)/recent.length).toFixed(2)+' kg':'Sin registros'}<h2>Historial de peso</h2>${rows.map(([k,v])=>`<p>${esc(k)} — ${esc(v.weight)} kg</p>`).join('')}</section><section><button onclick="backup()">Exportar copia</button><p>Restaurar copia</p><input type=file accept=".json" onchange="restore(this)"></section>`
+}
+$('main').innerHTML=h
+}
+function backup(){
+let a=document.createElement('a');
+a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+a.download='natifit-copia.json';a.click()
+}
+async function restore(el){
+try{
+let x=JSON.parse(await el.files[0].text());
+if(!x||Array.isArray(x)||typeof x!=='object'||!Object.entries(x).every(([k,v])=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&v&&v.training&&v.meals&&v.notes))throw Error();
+if(confirm('¿Restaurar copia?')){data=x;save();render()}
+}catch(e){alert('Copia no válida')}
+}
+$('date').onchange=render;
+render();
+</script>
+</html>
